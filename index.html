@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人主页</title>
+<style>
+/* ============================================================
+   设计令牌 (Design Tokens) —— 后续改主题色/字体只需改这里
+   ============================================================ */
+:root{
+  --paper:#f6f4ef;          /* 主背景：暖白纸色 */
+  --ink:#2b2a26;            /* 主文字：墨色 */
+  --ink-soft:#6b6a63;       /* 次级文字 */
+  --line:#dcd8cc;           /* 分隔线 */
+  --accent:#a8552e;         /* 唯一强调色：陶土橙 */
+  --accent-soft:#a8552e1a;  /* 强调色淡底 */
+  --card:#ffffff;           /* 卡片底色 */
+  --shadow:0 1px 2px rgba(43,42,38,.04), 0 6px 16px rgba(43,42,38,.06);
+  --radius:14px;
+  --serif:"Songti SC","Noto Serif SC","STSong",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",
+         "Helvetica Neue",Arial,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+
+/* 顶部留白区 + 印章式签名 */
+header{
+  padding:64px 24px 32px;
+  max-width:920px;
+  margin:0 auto;
+  position:relative;
+}
+.eyebrow{
+  font-family:var(--mono);
+  font-size:12px;
+  letter-spacing:.12em;
+  color:var(--accent);
+  text-transform:uppercase;
+  margin:0 0 12px;
+}
+h1{
+  font-family:var(--serif);
+  font-size:clamp(32px,6vw,52px);
+  font-weight:700;
+  margin:0 0 8px;
+  letter-spacing:.02em;
+}
+.subtitle{
+  color:var(--ink-soft);
+  font-size:15px;
+  margin:0;
+  max-width:560px;
+}
+.stamp{
+  position:absolute;
+  right:24px;
+  top:64px;
+  width:54px;height:54px;
+  border:1.5px solid var(--accent);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);
+  color:var(--accent);
+  font-size:13px;
+  transform:rotate(3deg);
+  opacity:.85;
+  user-select:none;
+}
+
+main{
+  max-width:920px;
+  margin:0 auto;
+  padding:0 24px 120px;
+}
+
+/* 板块通用样式：每个板块是一个独立 <section data-section> */
+section.block{
+  margin-top:56px;
+}
+.block-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+  padding-bottom:10px;
+  margin-bottom:20px;
+  gap:12px;
+}
+.block-title{
+  font-family:var(--serif);
+  font-size:22px;
+  font-weight:700;
+  margin:0;
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+}
+.block-title .count{
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--ink-soft);
+  font-weight:400;
+}
+.add-btn{
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  font-size:13px;
+  padding:6px 14px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:.15s;
+  font-family:var(--sans);
+}
+.add-btn:hover{
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.add-btn:focus-visible, .icon-btn:focus-visible, .add-btn-ghost:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+
+/* 网址卡片网格 */
+.grid-links{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:12px;
+}
+.link-card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  text-decoration:none;
+  color:var(--ink);
+  position:relative;
+  transition:.15s transform, .15s border-color;
+}
+.link-card:hover{
+  border-color:var(--accent);
+  transform:translateY(-2px);
+}
+.link-name{
+  font-weight:600;
+  font-size:15px;
+}
+.link-url{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--ink-soft);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.link-note{
+  font-size:12px;
+  color:var(--ink-soft);
+}
+.del-x{
+  position:absolute;
+  top:8px;right:8px;
+  width:20px;height:20px;
+  border-radius:50%;
+  background:transparent;
+  color:var(--ink-soft);
+  border:none;
+  font-size:14px;
+  line-height:1;
+  cursor:pointer;
+  opacity:0;
+  transition:.15s;
+}
+.link-card:hover .del-x, .img-card:hover .del-x, .tool-card:hover .del-x{opacity:1;}
+.del-x:hover{color:var(--accent);}
+
+/* 图片板块 */
+.grid-images{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:12px;
+}
+.img-card{
+  position:relative;
+  border-radius:var(--radius);
+  overflow:hidden;
+  background:var(--card);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow);
+  aspect-ratio:1/1;
+}
+.img-card img{
+  width:100%;height:100%;
+  object-fit:cover;
+  display:block;
+}
+.img-cap{
+  position:absolute;
+  bottom:0;left:0;right:0;
+  background:linear-gradient(to top, rgba(0,0,0,.55), transparent);
+  color:#fff;
+  font-size:12px;
+  padding:16px 10px 8px;
+  opacity:0;
+  transition:.15s;
+}
+.img-card:hover .img-cap{opacity:1;}
+
+/* 工具/便签板块 */
+.grid-tools{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:12px;
+}
+.tool-card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  box-shadow:var(--shadow);
+  position:relative;
+  font-size:13px;
+  color:var(--ink-soft);
+  white-space:pre-wrap;
+}
+.tool-card .tool-title{
+  font-weight:600;
+  color:var(--ink);
+  font-size:14px;
+  margin-bottom:6px;
+  display:block;
+}
+
+/* 空状态 */
+.empty{
+  border:1px dashed var(--line);
+  border-radius:var(--radius);
+  padding:28px;
+  text-align:center;
+  color:var(--ink-soft);
+  font-size:13px;
+}
+
+/* 添加新板块的占位按钮 */
+.add-section-row{
+  margin-top:56px;
+  display:flex;
+  justify-content:center;
+}
+.add-btn-ghost{
+  border:1px dashed var(--line);
+  background:transparent;
+  color:var(--ink-soft);
+  font-size:13px;
+  padding:10px 22px;
+  border-radius:999px;
+  cursor:pointer;
+}
+.add-btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+
+/* 弹层 (Modal) */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(43,42,38,.35);
+  display:none;
+  align-items:center;justify-content:center;
+  z-index:50;
+  padding:20px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:24px;
+  width:100%;
+  max-width:380px;
+  box-shadow:0 10px 40px rgba(0,0,0,.18);
+}
+.modal h3{
+  margin:0 0 16px;
+  font-family:var(--serif);
+  font-size:18px;
+}
+.field{margin-bottom:12px;}
+.field label{
+  display:block;
+  font-size:12px;
+  color:var(--ink-soft);
+  margin-bottom:4px;
+}
+.field input, .field textarea{
+  width:100%;
+  padding:9px 10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  font-size:14px;
+  font-family:var(--sans);
+  background:var(--paper);
+  color:var(--ink);
+}
+.field textarea{resize:vertical;min-height:64px;}
+.field input:focus, .field textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+.modal-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:18px;
+}
+.btn{
+  border:none;
+  padding:8px 18px;
+  border-radius:999px;
+  font-size:13px;
+  cursor:pointer;
+  font-family:var(--sans);
+}
+.btn-ghost{background:transparent;color:var(--ink-soft);}
+.btn-ghost:hover{color:var(--ink);}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{opacity:.9;}
+
+footer{
+  text-align:center;
+  color:var(--ink-soft);
+  font-size:12px;
+  padding:32px 0 48px;
+  font-family:var(--mono);
+}
+
+@media (max-width:520px){
+  .stamp{display:none;}
+  header{padding:40px 16px 24px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">My Space · 个人主页</p>
+  <h1>欢迎回来</h1>
+  <p class="subtitle">这里收集我的网址、图片和常用工具，随时添加，随时翻看。</p>
+  <div class="stamp">私印</div>
+</header>
+
+<main>
+
+  <!-- ============================================================
+       板块一：网址 (Links)
+       数据存储 key: site_links
+       ============================================================ -->
+  <section class="block" data-section="links">
+    <div class="block-head">
+      <h2 class="block-title">网址 <span class="count" id="links-count"></span></h2>
+      <button class="add-btn" onclick="openModal('links')">+ 添加网址</button>
+    </div>
+    <div class="grid-links" id="links-grid"></div>
+  </section>
+
+  <!-- ============================================================
+       板块二：图片 (Images)
+       数据存储 key: site_images
+       说明：图片以 base64 形式存进 localStorage，适合少量、轻量图片。
+       如果以后图片很多/很大，建议改用图床外链方式（仍可用本板块结构）。
+       ============================================================ -->
+  <section class="block" data-section="images">
+    <div class="block-head">
+      <h2 class="block-title">图片 <span class="count" id="images-count"></span></h2>
+      <button class="add-btn" onclick="openModal('images')">+ 上传图片</button>
+    </div>
+    <div class="grid-images" id="images-grid"></div>
+  </section>
+
+  <!-- ============================================================
+       板块三：工具 / 便签 (Tools & Notes)
+       数据存储 key: site_tools
+       可以放常用的小工具说明、备忘、命令片段等纯文字内容
+       ============================================================ -->
+  <section class="block" data-section="tools">
+    <div class="block-head">
+      <h2 class="block-title">工具 &amp; 备忘 <span class="count" id="tools-count"></span></h2>
+      <button class="add-btn" onclick="openModal('tools')">+ 添加</button>
+    </div>
+    <div class="grid-tools" id="tools-grid"></div>
+  </section>
+
+  <!--
+    以后想加新板块（比如"读书笔记""每日待办"），可以复制上面任意一个
+    <section class="block">...</section> 整块，改一下：
+    1. data-section 的名字
+    2. 标题文字
+    3. 对应的 grid id
+    然后在下面 JS 的 SECTIONS 配置里加一行就能用。
+  -->
+
+  <div class="add-section-row">
+    <button class="add-btn-ghost" disabled title="预留：未来可在此扩展为「新建自定义板块」">+ 新建板块（敬请期待）</button>
+  </div>
+
+</main>
+
+<footer>localStorage 本地保存 · 数据只存在这台设备的这个浏览器里</footer>
+
+<!-- ============================================================
+     弹层：根据 SECTIONS 配置动态生成对应表单
+     ============================================================ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title">添加</h3>
+    <div id="modal-fields"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitModal()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   数据层：所有板块的数据结构 + localStorage 读写
+   后续加新板块只需要在 SECTIONS 里加一项配置，
+   渲染、增删逻辑是通用的，不需要重复写代码。
+   ============================================================ */
+
+const SECTIONS = {
+  links: {
+    storageKey: 'site_links',
+    gridId: 'links-grid',
+    countId: 'links-count',
+    emptyText: '还没有添加网址，点击右上角"+ 添加网址"试试。',
+    fields: [
+      { key: 'name', label: '名称', type: 'text', placeholder: '例如：支付宝' },
+      { key: 'url', label: '网址', type: 'text', placeholder: 'https://...' },
+      { key: 'note', label: '备注（可选）', type: 'text', placeholder: '一句话说明' }
+    ],
+    render: renderLinkCard
+  },
+  images: {
+    storageKey: 'site_images',
+    gridId: 'images-grid',
+    countId: 'images-count',
+    emptyText: '还没有上传图片，点击右上角"+ 上传图片"试试。',
+    fields: [
+      { key: 'caption', label: '说明（可选）', type: 'text', placeholder: '这张图是…' },
+      { key: 'file', label: '选择图片', type: 'file' }
+    ],
+    render: renderImageCard
+  },
+  tools: {
+    storageKey: 'site_tools',
+    gridId: 'tools-grid',
+    countId: 'tools-count',
+    emptyText: '还没有添加内容，点击右上角"+ 添加"试试。',
+    fields: [
+      { key: 'title', label: '标题', type: 'text', placeholder: '例如：常用命令' },
+      { key: 'content', label: '内容', type: 'textarea', placeholder: '写点什么…' }
+    ],
+    render: renderToolCard
+  }
+};
+
+function loadData(key){
+  try{
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){
+    console.error('读取数据失败', e);
+    return [];
+  }
+}
+
+function saveData(key, arr){
+  localStorage.setItem(key, JSON.stringify(arr));
+}
+
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+/* ============================================================
+   渲染函数：每个板块各自的卡片渲染方式
+   ============================================================ */
+
+function renderLinkCard(item){
+  const a = document.createElement('a');
+  a.className = 'link-card';
+  a.href = item.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.innerHTML = `
+    <button class="del-x" title="删除" onclick="event.preventDefault();event.stopPropagation();deleteItem('links','${item.id}')">×</button>
+    <span class="link-name">${escapeHtml(item.name||'未命名')}</span>
+    <span class="link-url">${escapeHtml(item.url||'')}</span>
+    ${item.note ? `<span class="link-note">${escapeHtml(item.note)}</span>` : ''}
+  `;
+  return a;
+}
+
+function renderImageCard(item){
+  const div = document.createElement('div');
+  div.className = 'img-card';
+  div.innerHTML = `
+    <button class="del-x" title="删除" onclick="deleteItem('images','${item.id}')">×</button>
+    <img src="${item.data}" alt="${escapeHtml(item.caption||'')}">
+    ${item.caption ? `<div class="img-cap">${escapeHtml(item.caption)}</div>` : ''}
+  `;
+  return div;
+}
+
+function renderToolCard(item){
+  const div = document.createElement('div');
+  div.className = 'tool-card';
+  div.innerHTML = `
+    <button class="del-x" title="删除" onclick="deleteItem('tools','${item.id}')">×</button>
+    <span class="tool-title">${escapeHtml(item.title||'未命名')}</span>${escapeHtml(item.content||'')}
+  `;
+  return div;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ============================================================
+   通用渲染入口
+   ============================================================ */
+
+function renderSection(name){
+  const cfg = SECTIONS[name];
+  const data = loadData(cfg.storageKey);
+  const grid = document.getElementById(cfg.gridId);
+  const countEl = document.getElementById(cfg.countId);
+  countEl.textContent = data.length ? `(${data.length})` : '';
+  grid.innerHTML = '';
+  if(data.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = cfg.emptyText;
+    empty.style.gridColumn = '1/-1';
+    grid.appendChild(empty);
+    return;
+  }
+  data.slice().reverse().forEach(item => {
+    grid.appendChild(cfg.render(item));
+  });
+}
+
+function renderAll(){
+  Object.keys(SECTIONS).forEach(renderSection);
+}
+
+function deleteItem(sectionName, id){
+  const cfg = SECTIONS[sectionName];
+  const data = loadData(cfg.storageKey).filter(item => item.id !== id);
+  saveData(cfg.storageKey, data);
+  renderSection(sectionName);
+}
+
+/* ============================================================
+   弹层逻辑：打开 / 提交 / 关闭
+   ============================================================ */
+
+let currentSection = null;
+
+function openModal(sectionName){
+  currentSection = sectionName;
+  const cfg = SECTIONS[sectionName];
+  document.getElementById('modal-title').textContent =
+    sectionName === 'links' ? '添加网址' :
+    sectionName === 'images' ? '上传图片' : '添加内容';
+
+  const fieldsContainer = document.getElementById('modal-fields');
+  fieldsContainer.innerHTML = '';
+  cfg.fields.forEach(f => {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    const label = document.createElement('label');
+    label.textContent = f.label;
+    label.setAttribute('for', 'field-' + f.key);
+    wrap.appendChild(label);
+
+    let input;
+    if(f.type === 'textarea'){
+      input = document.createElement('textarea');
+    } else {
+      input = document.createElement('input');
+      input.type = f.type === 'file' ? 'file' : 'text';
+      if(f.type === 'file') input.accept = 'image/*';
+    }
+    input.id = 'field-' + f.key;
+    input.dataset.key = f.key;
+    if(f.placeholder) input.placeholder = f.placeholder;
+    wrap.appendChild(input);
+    fieldsContainer.appendChild(wrap);
+  });
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('open');
+  currentSection = null;
+}
+
+function submitModal(){
+  const cfg = SECTIONS[currentSection];
+  const fieldsContainer = document.getElementById('modal-fields');
+  const inputs = fieldsContainer.querySelectorAll('[data-key]');
+
+  // 图片板块需要异步读取文件，单独处理
+  if(currentSection === 'images'){
+    const fileInput = fieldsContainer.querySelector('input[type=file]');
+    const captionInput = fieldsContainer.querySelector('[data-key=caption]');
+    const file = fileInput.files[0];
+    if(!file){
+      alert('请选择一张图片');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const data = loadData(cfg.storageKey);
+      data.push({ id: uid(), data: e.target.result, caption: captionInput.value.trim() });
+      saveData(cfg.storageKey, data);
+      renderSection('images');
+      closeModal();
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+
+  const item = { id: uid() };
+  let hasRequired = true;
+  inputs.forEach(input => {
+    item[input.dataset.key] = input.value.trim();
+  });
+
+  if(currentSection === 'links' && (!item.name && !item.url)){
+    alert('至少填写名称或网址');
+    return;
+  }
+  if(currentSection === 'tools' && !item.title && !item.content){
+    alert('至少填写标题或内容');
+    return;
+  }
+  // 自动补全网址协议
+  if(currentSection === 'links' && item.url && !/^https?:\/\//i.test(item.url)){
+    item.url = 'https://' + item.url;
+  }
+
+  const data = loadData(cfg.storageKey);
+  data.push(item);
+  saveData(cfg.storageKey, data);
+  renderSection(currentSection);
+  closeModal();
+}
+
+// 点击弹层外部关闭
+document.getElementById('modal-overlay').addEventListener('click', function(e){
+  if(e.target === this) closeModal();
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeModal();
+});
+
+renderAll();
+</script>
+
+</body>
+</html>
